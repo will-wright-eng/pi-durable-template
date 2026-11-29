@@ -7,6 +7,7 @@ const JOURNAL_LIMIT = 500;
 export type WakeOutcome =
 	| "done"
 	| "done_check_failed"
+	| "accept_check_failed"
 	| "escalated"
 	| "idle"
 	| "budget_tokens"

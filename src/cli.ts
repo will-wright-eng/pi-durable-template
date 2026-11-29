@@ -5,7 +5,7 @@ import { createModels } from "@earendil-works/pi-ai/models";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { agent } from "./agent.ts";
-import { definitionProblems, loadSpecification, PROJECT_ROOT, pathsFromEnv, STATE_DIR, specificationProblems } from "./definition.ts";
+import { agreementProblems, definitionProblems, loadSpecification, PROJECT_ROOT, pathsFromEnv, STATE_DIR, specificationProblems } from "./definition.ts";
 import { readInbox, submitTask } from "./inbox.ts";
 import { type JournalEntry, loadMemory, readJournal } from "./memory.ts";
 import { gatewayModels, scriptedModels } from "./models.ts";
@@ -14,7 +14,7 @@ import { runWake, WakeLocked } from "./wake.ts";
 
 const USAGE = `Usage: bun run agent <command>
 
-  check                     verify src/agent.ts, SPECIFICATION.md and the environment
+  check                     verify src/agent.ts, SPECIFICATION.md, that the two agree, and the environment
   wake [--dry-run]          run one wake; --dry-run scripts the model, stubs the tools and stores nothing
   submit <text>             put a task in the inbox for the next wake (text from stdin when omitted)
   journal [-n N] [--json]   show the run journal, newest last
@@ -63,6 +63,7 @@ async function withStoredState<T>(read: (harness: Harness) => Promise<T>): Promi
 
 function check(): number {
 	const problems = [...definitionProblems(agent), ...specificationProblems()];
+	if (specificationProblems().length === 0) problems.push(...agreementProblems(agent, loadSpecification()));
 	const notes: string[] = [];
 	const stateDir = process.env.AGENT_STATE_DIR || STATE_DIR;
 	if (!existsSync(stateDir) || !statSync(stateDir).isDirectory()) problems.push(`${stateDir}/ is missing (run \`make env\`)`);

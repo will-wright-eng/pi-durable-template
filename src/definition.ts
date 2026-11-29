@@ -47,6 +47,11 @@ export type AgentDefinition = {
 	readonly tools: readonly AnyTool[];
 	/** Run with `sh -c` in the workspace after every run; exit code 0 means the wake succeeded. */
 	readonly doneCheck: string;
+	/**
+	 * Run with `sh -c` in the workspace before the model sees anything; a non-zero exit ends the wake as
+	 * `accept_check_failed`. The wake's inbox tasks are consumed and recorded in the journal either way.
+	 */
+	readonly acceptCheck?: string;
 	readonly budget: Budget;
 	readonly memory: readonly string[];
 	/** What a wake works on when the inbox is empty. Without it, an empty inbox ends the wake as `idle`. */
@@ -111,7 +116,11 @@ export function definitionProblems(agent: AgentDefinition): string[] {
 	if (agent.trigger.kind === "file_drop" && !isAbsolute(agent.trigger.path) && agent.trigger.path.startsWith("..")) {
 		problems.push("trigger.path must stay inside the workspace or be absolute");
 	}
+	if (agent.trigger.kind === "file_drop" && agent.standingTask === undefined) {
+		problems.push("a file_drop trigger needs a standingTask: a dropped file puts nothing in the inbox, so every wake would end idle");
+	}
 	if (agent.doneCheck.trim() === "") problems.push("doneCheck is empty");
+	if (agent.acceptCheck !== undefined && agent.acceptCheck.trim() === "") problems.push("acceptCheck is empty; leave it out instead");
 	if (agent.memory.length === 0) problems.push("memory needs at least one document name");
 	for (const name of agent.memory) {
 		if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) problems.push(`memory document "${name}" must be lowercase letters, digits and dashes`);
@@ -121,7 +130,7 @@ export function definitionProblems(agent: AgentDefinition): string[] {
 
 export function specificationProblems(path: string = SPECIFICATION_PATH): string[] {
 	if (!existsSync(path)) {
-		return [`${path} is missing: the new-pi-durable-agent skill writes it; docs/SPECIFICATION.example.md shows the format`];
+		return [`${path} is missing: the agent-specification skill writes it; docs/SPECIFICATION.example.md shows the format`];
 	}
 	const headings = new Set(
 		readFileSync(path, "utf8")
@@ -132,6 +141,49 @@ export function specificationProblems(path: string = SPECIFICATION_PATH): string
 	return SPECIFICATION_SECTIONS.filter((section) => !headings.has(section.toLowerCase())).map(
 		(section) => `SPECIFICATION.md has no "## ${section}" section`,
 	);
+}
+
+function sectionLines(specification: string, section: string): string[] {
+	const lines = specification.split("\n");
+	const start = lines.findIndex((line) => line.startsWith("## ") && line.slice(3).trim().toLowerCase() === section.toLowerCase());
+	if (start < 0) return [];
+	const rest = lines.slice(start + 1);
+	const end = rest.findIndex((line) => line.startsWith("## "));
+	return end < 0 ? rest : rest.slice(0, end);
+}
+
+function bulletNames(lines: readonly string[]): string[] {
+	return lines.flatMap((line) => /^\s*[-*]\s+`([^`]+)`/.exec(line)?.[1] ?? []);
+}
+
+function listProblems(kind: string, section: string, stated: readonly string[], defined: readonly string[]): string[] {
+	return [
+		...stated.filter((name) => !defined.includes(name)).map((name) => `SPECIFICATION.md lists ${kind} "${name}" but src/agent.ts does not define it`),
+		...defined
+			.filter((name) => !stated.includes(name))
+			.map((name) => `src/agent.ts defines ${kind} "${name}" but "## ${section}" has no \`- \`${name}\`: ...\` bullet for it`),
+	];
+}
+
+/**
+ * Only names are compared: the agent's name, and the tools and memory documents listed as bullets that open with a
+ * backticked name. Trigger, output, done check and budget are prose in the specification and are not checked here.
+ */
+export function agreementProblems(agent: AgentDefinition, specification: string): string[] {
+	const stated = sectionLines(specification, "Name")
+		.map((line) => line.trim().replace(/^`|`$/g, ""))
+		.find((line) => line !== "");
+	const builtIn = ["remember", "escalate"];
+	return [
+		...(stated === agent.name ? [] : [`SPECIFICATION.md names the agent "${stated ?? ""}" but src/agent.ts names it "${agent.name}"`]),
+		...listProblems(
+			"tool",
+			"Tools",
+			bulletNames(sectionLines(specification, "Tools")).filter((name) => !builtIn.includes(name)),
+			agent.tools.map((tool) => tool.name),
+		),
+		...listProblems("memory document", "Memory", bulletNames(sectionLines(specification, "Memory")), agent.memory),
+	];
 }
 
 export function loadSpecification(path: string = SPECIFICATION_PATH): string {

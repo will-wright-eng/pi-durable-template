@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { agent } from "../src/agent.ts";
-import { definitionProblems, PROJECT_ROOT, pathsFromEnv, SPECIFICATION_SECTIONS, STATE_DIR, specificationProblems } from "../src/definition.ts";
+import { agreementProblems, definitionProblems, PROJECT_ROOT, pathsFromEnv, SPECIFICATION_SECTIONS, STATE_DIR, specificationProblems } from "../src/definition.ts";
 import { type ServiceInput, serviceFiles } from "../src/service.ts";
 import { stepTool, testAgent } from "./helpers.ts";
 
@@ -18,6 +18,31 @@ test("definition limits", () => {
 	expect(definitionProblems(testAgent({ tools: [{ ...stepTool, name: "remember" }] }))).toHaveLength(1);
 	expect(definitionProblems(testAgent({ budget: { tokens: 0, wallSeconds: 1.5, steps: -1 } }))).toHaveLength(3);
 	expect(definitionProblems(testAgent({ name: "Bad Name", memory: [], doneCheck: " " }))).toHaveLength(3);
+});
+
+test("a file_drop trigger needs a standing task, and an accept check cannot be empty", () => {
+	const drop = { kind: "file_drop", path: "incoming" } as const;
+	expect(definitionProblems(testAgent({ trigger: drop }))).toEqual([]);
+	expect(definitionProblems(testAgent({ trigger: drop, standingTask: undefined }))[0]).toContain("needs a standingTask");
+	expect(definitionProblems(testAgent({ acceptCheck: "test -s in.txt" }))).toEqual([]);
+	expect(definitionProblems(testAgent({ acceptCheck: " " }))[0]).toContain("acceptCheck is empty");
+});
+
+test("the specification and the definition must name the same agent, tools and memory documents", () => {
+	const example = readFileSync(join(PROJECT_ROOT, "docs/SPECIFICATION.example.md"), "utf8");
+	expect(agreementProblems(agent, example)).toEqual([]);
+
+	const specification = [
+		"## Name\n\n`other-agent`",
+		"## Tools\n\n- `step`: do a step.\n- `fetch`: fetch a page.\n\n`remember` and `escalate` are always available.",
+		"## Memory\n\n- `backlog`: what is left.",
+	].join("\n\n");
+	expect(agreementProblems(testAgent(), specification)).toEqual([
+		'SPECIFICATION.md names the agent "other-agent" but src/agent.ts names it "test-agent"',
+		'SPECIFICATION.md lists tool "fetch" but src/agent.ts does not define it',
+		'src/agent.ts defines tool "write" but "## Tools" has no `- `write`: ...` bullet for it',
+		'src/agent.ts defines memory document "decisions" but "## Memory" has no `- `decisions`: ...` bullet for it',
+	]);
 });
 
 test("a specification must have every section", () => {

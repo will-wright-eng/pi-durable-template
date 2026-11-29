@@ -28,7 +28,7 @@ import {
 } from "./memory.ts";
 import type { ModelAccess } from "./models.ts";
 
-const DONE_CHECK_TIMEOUT_MS = 120_000;
+const CHECK_TIMEOUT_MS = 120_000;
 const context = BACKGROUND_CONTEXT;
 
 export type WakeOptions = {
@@ -36,7 +36,7 @@ export type WakeOptions = {
 	readonly paths: Paths;
 	readonly specification: string;
 	readonly access: ModelAccess;
-	/** Stubbed tools, in-memory storage, no lock, no done-check; the inbox is read but left in place. */
+	/** Stubbed tools, in-memory storage, no lock, no accept-check or done-check; the inbox is read but left in place. */
 	readonly dryRun?: boolean;
 	readonly log?: (line: string) => void;
 };
@@ -96,8 +96,8 @@ function briefing(agent: AgentDefinition, state: WakeState, memory: Record<strin
 	].join("\n\n");
 }
 
-function runDoneCheck(agent: AgentDefinition, workspace: string): { exit: number; output: string } {
-	const result = spawnSync("sh", ["-c", agent.doneCheck], { cwd: workspace, timeout: DONE_CHECK_TIMEOUT_MS, encoding: "utf8" });
+function runCheck(command: string, workspace: string): { exit: number; output: string } {
+	const result = spawnSync("sh", ["-c", command], { cwd: workspace, timeout: CHECK_TIMEOUT_MS, encoding: "utf8" });
 	return { exit: result.status ?? 124, output: `${result.stdout ?? ""}${result.stderr ?? ""}`.trim().slice(-500) };
 }
 
@@ -113,9 +113,9 @@ async function answerText(harness: Harness, settled: SettledSubmissionRecord): P
 }
 
 /**
- * One wake: open storage, restore state, load memory, drain the inbox, run the agent, run the done-check, append the
- * journal entry. Every step that must not repeat is committed before the next one starts, so a wake killed at any point
- * is finished by the next one.
+ * One wake: open storage, restore state, drain the inbox, run the accept-check, load memory, run the agent, run the
+ * done-check, append the journal entry. Every step that must not repeat is committed before the next one starts, so a
+ * wake killed at any point is finished by the next one.
  */
 export async function runWake(options: WakeOptions): Promise<JournalEntry> {
 	const { agent, paths, access } = options;
@@ -224,6 +224,27 @@ async function wakeCycle(harness: Harness, options: WakeOptions, dryRun: boolean
 	);
 
 	if (state.phase === "start") {
+		const accept = dryRun || agent.acceptCheck === undefined ? undefined : runCheck(agent.acceptCheck, paths.workspace);
+		if (accept !== undefined && accept.exit !== 0) {
+			const rejected: JournalEntry = {
+				wake: state.wake,
+				startedAt: state.startedAt,
+				endedAt: new Date().toISOString(),
+				outcome: "accept_check_failed",
+				detail: [`exit ${accept.exit}`, accept.output].filter(Boolean).join(": "),
+				tasks: state.tasks.map((task) => task.text.trim()),
+				tokens: 0,
+				doneCheckExit: null,
+				resumed: state.resumed,
+				answer: "",
+			};
+			await harness.commit(async (tx) => {
+				appendJournal(await tx.doc(JournalDoc), rejected);
+				(await tx.doc(WakeDoc)).current = null;
+			}, context);
+			log(`wake ${state.wake}: accept check failed`);
+			return rejected;
+		}
 		await root.reset(undefined, context);
 		const content = briefing(agent, state, await loadMemory(harness, agent.memory, context));
 		await harness.commit(async (tx) => {
@@ -259,7 +280,7 @@ async function wakeCycle(harness: Harness, options: WakeOptions, dryRun: boolean
 	await root.waitForIdle(context);
 
 	const escalation = (await harness.snapshot(WakeDoc, context))?.current?.escalation ?? null;
-	const check = dryRun || escalation !== null ? undefined : runDoneCheck(agent, paths.workspace);
+	const check = dryRun || escalation !== null ? undefined : runCheck(agent.doneCheck, paths.workspace);
 	let outcome: WakeOutcome;
 	let detail = "";
 	if (escalation !== null) {

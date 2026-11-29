@@ -61,6 +61,24 @@ test("a failing done-check fails the wake", async () => {
 	expect(entry.doneCheckExit).not.toBe(0);
 });
 
+test("a failing accept-check ends the wake before the model runs, and consumes and journals its tasks", async () => {
+	const paths = scratch();
+	const agent = testAgent({ acceptCheck: "test -s in.txt" });
+	submitTask(paths.inbox, "handle in.txt");
+	let asked = false;
+	const rejected = await wake(paths, agent, () => {
+		asked = true;
+		return fauxAssistantMessage([fauxText("should not run")]);
+	});
+	expect(rejected).toMatchObject({ wake: 1, outcome: "accept_check_failed", detail: "exit 1", tasks: ["handle in.txt"], tokens: 0, doneCheckExit: null });
+	expect(asked).toBe(false);
+	expect(readInbox(paths.inbox)).toHaveLength(0);
+
+	writeFileSync(join(paths.workspace, "in.txt"), "input\n");
+	const accepted = await wake(paths, agent, sequence([writeOut]));
+	expect(accepted).toMatchObject({ wake: 2, outcome: "done", resumed: 0 });
+});
+
 test("a path outside the workspace is rejected before the tool runs", async () => {
 	const paths = scratch();
 	const escape = fauxToolCall("write", { path: "../escaped.txt", content: "x" });

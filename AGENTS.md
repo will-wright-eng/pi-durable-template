@@ -4,13 +4,20 @@ Guidance for coding agents working in this repository. See [README.md](README.md
 
 ## What this repository is
 
-A template that the `new-pi-durable-agent` skill copies and adapts into one tightly scoped agent. Changes here should
+A template that the `new-pi-durable-agent` skill copies and adapts into one tightly scoped agent, from a
+`SPECIFICATION.md` written with the `agent-specification` skill. Changes here should
 keep the template small and generic; anything specific to one agent belongs in `SPECIFICATION.md` and `src/agent.ts`.
 
 ## Design decisions
 
 - **Two files define an agent.** `SPECIFICATION.md` (prose, loaded as instructions) and `src/agent.ts` (the same
-  limits in code). The rest of `src/` is shared runtime and stays agent-agnostic.
+  limits in code). The rest of `src/` is shared runtime and stays agent-agnostic. `check` compares the names the two
+  state (agent, tools, memory documents) through `agreementProblems` in `src/definition.ts`; the rest is prose and is
+  kept in step by reading.
+- **Input is checked in code, like output.** `acceptCheck` runs before the model and `doneCheck` after it, both as
+  shell commands in the workspace. A failed accept-check still consumes the wake's inbox tasks, as every other failed
+  wake does, so a queue trigger cannot refire on them forever; the journal keeps their text.
+- **A `file_drop` trigger requires a standing task**, because a dropped file puts nothing in the inbox.
 - **Limits are enforced in code, not in the prompt.** Tool allowlist, workspace boundary and budgets live in
   `src/guard.ts` and `src/wake.ts`.
 - **One wake, then exit.** `src/wake.ts` is plain sequential code. Each step that must not repeat is committed before
@@ -70,4 +77,5 @@ tasks, compaction, forks, code mode, generation hooks (`onYield`, `afterTools`, 
 - [pi-durable](https://github.com/earendil-works/pi/tree/main/packages/durable) and its
   [specification](https://github.com/earendil-works/pi/blob/main/packages/durable/docs/spec.md)
 - [pi-ai](https://github.com/earendil-works/pi/tree/main/packages/ai)
+- [agent-specification skill](https://github.com/will-wright-eng/skills/tree/main/skills/agent-specification)
 - [new-pi-durable-agent skill](https://github.com/will-wright-eng/skills/tree/main/skills/new-pi-durable-agent)
