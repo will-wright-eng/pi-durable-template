@@ -1,0 +1,20 @@
+# Pre-commit hooks: the fast subset of CI (.github/workflows/ci.yaml).
+# Run with prek (https://github.com/j178/prek), a pre-commit compatible CLI; `pre-commit` reads this file too.
+#   prek install            # run on every commit
+#   prek run --all-files    # run once over the whole repository
+
+repos:
+  - repo: local
+    hooks:
+      - id: oxlint
+        name: oxlint
+        description: Lint with oxlint; needs `bun install` to have run
+        language: system
+        entry: bun run lint
+        types_or: [ts, javascript]
+        pass_filenames: false
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor

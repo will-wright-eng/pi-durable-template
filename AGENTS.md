@@ -35,6 +35,8 @@ make typecheck
 make dry-run     # needs SPECIFICATION.md and .agent/env; see README
 ```
 
+`.pre-commit-config.yaml` runs the lint and the workflow audit (zizmor); `prek run --all-files` runs both.
+
 Runtime is Bun. Dependency versions are pinned exactly, since pi-durable is experimental.
 
 ## pi-durable reference
