@@ -3,13 +3,13 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { agent } from "../src/agent.ts";
-import { definitionProblems, pathsFromEnv, SPECIFICATION_SECTIONS, STATE_DIR, specificationProblems } from "../src/definition.ts";
+import { definitionProblems, PROJECT_ROOT, pathsFromEnv, SPECIFICATION_SECTIONS, STATE_DIR, specificationProblems } from "../src/definition.ts";
 import { type ServiceInput, serviceFiles } from "../src/service.ts";
 import { stepTool, testAgent } from "./helpers.ts";
 
-test("the shipped example agent and specification are valid", () => {
+test("the shipped example agent and example specification are valid", () => {
 	expect(definitionProblems(agent)).toEqual([]);
-	expect(specificationProblems()).toEqual([]);
+	expect(specificationProblems(join(PROJECT_ROOT, "docs/SPECIFICATION.example.md"))).toEqual([]);
 });
 
 test("definition limits", () => {
@@ -22,7 +22,7 @@ test("definition limits", () => {
 
 test("a specification must have every section", () => {
 	const path = join(mkdtempSync(join(tmpdir(), "spec-")), "SPECIFICATION.md");
-	expect(specificationProblems(path)).toHaveLength(1);
+	expect(specificationProblems(path)[0]).toContain("is missing");
 	writeFileSync(path, SPECIFICATION_SECTIONS.filter((section) => section !== "Budget").map((section) => `## ${section}\n`).join("\n"));
 	expect(specificationProblems(path)).toEqual(['SPECIFICATION.md has no "## Budget" section']);
 });

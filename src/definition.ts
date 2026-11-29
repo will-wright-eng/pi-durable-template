@@ -119,7 +119,9 @@ export function definitionProblems(agent: AgentDefinition): string[] {
 }
 
 export function specificationProblems(path: string = SPECIFICATION_PATH): string[] {
-	if (!existsSync(path)) return [`${path} is missing`];
+	if (!existsSync(path)) {
+		return [`${path} is missing: the new-pi-durable-agent skill writes it; docs/SPECIFICATION.example.md shows the format`];
+	}
 	const headings = new Set(
 		readFileSync(path, "utf8")
 			.split("\n")

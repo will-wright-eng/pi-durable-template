@@ -1,6 +1,7 @@
 /*
- * THE EXAMPLE AGENT. Everything specific to it lives in this file and in SPECIFICATION.md; replace both to make
- * another agent. This one watches a single git repository and keeps CHANGELOG.draft.md current.
+ * THE EXAMPLE AGENT, matching docs/SPECIFICATION.example.md. Everything specific to an agent lives in this file and
+ * in SPECIFICATION.md in the repository root; replace both to make another agent. This one watches a single git
+ * repository and keeps CHANGELOG.draft.md current.
  */
 import { spawnSync } from "node:child_process";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
