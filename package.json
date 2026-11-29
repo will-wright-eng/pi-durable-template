@@ -1,0 +1,23 @@
+{
+  "name": "pi-durable-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal template for long-running, tightly scoped backend agents on pi-durable",
+  "license": "MIT",
+  "scripts": {
+    "agent": "bun src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.7.0",
+    "@earendil-works/pi-ai": "1.7.0",
+    "@earendil-works/pi-durable": "1.7.0",
+    "@earendil-works/pi-schema": "1.7.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0"
+  }
+}
