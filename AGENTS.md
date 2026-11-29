@@ -70,4 +70,4 @@ tasks, compaction, forks, code mode, generation hooks (`onYield`, `afterTools`, 
 - [pi-durable](https://github.com/earendil-works/pi/tree/main/packages/durable) and its
   [specification](https://github.com/earendil-works/pi/blob/main/packages/durable/docs/spec.md)
 - [pi-ai](https://github.com/earendil-works/pi/tree/main/packages/ai)
-- [new-pi-durable-agent skill](https://github.com/will-wright-eng/skills)
+- [new-pi-durable-agent skill](https://github.com/will-wright-eng/skills/tree/main/skills/new-pi-durable-agent)

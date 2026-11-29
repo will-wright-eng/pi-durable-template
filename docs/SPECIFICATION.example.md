@@ -49,9 +49,12 @@ Per wake: 200,000 tokens, 10 minutes of wall time, 20 steps.
 
 ## Memory
 
-- `backlog`: commits you could not classify and want a human to look at.
-- `decisions`: the hash of the newest commit already covered, and wording conventions you settled on.
-- `known-failures`: things that went wrong in earlier wakes and how you worked around them.
+- `backlog`: commits you could not classify and want a human to look at. Remove a commit once it appears in the
+  draft; keep at most 20, dropping the oldest.
+- `decisions`: the hash of the newest commit already covered, and wording conventions you settled on. Keep only the
+  newest hash, never a history of them.
+- `known-failures`: things that went wrong in earlier wakes and how you worked around them. Keep the 10 most recent
+  and merge repeats into one line.
 
 Read all three before working. Update `decisions` on every wake that adds entries.
 

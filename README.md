@@ -3,8 +3,9 @@
 A minimal template for long-running, tightly scoped backend agents: an agent that wakes, works, records what it
 learned, and exits.
 
-It is meant to be used with the `new-pi-durable-agent` skill from
-[will-wright-eng/skills](https://github.com/will-wright-eng/skills) (in progress). The skill interviews you, writes a
+It is meant to be used with the
+[`new-pi-durable-agent`](https://github.com/will-wright-eng/skills/tree/main/skills/new-pi-durable-agent) skill from
+[will-wright-eng/skills](https://github.com/will-wright-eng/skills). The skill interviews you, writes a
 one-page `SPECIFICATION.md`, and adapts this template to it. The template supplies everything that stays the same
 between agents.
 
@@ -47,7 +48,7 @@ make install    # wake on the agent's trigger from now on
 
 ## References
 
-- [new-pi-durable-agent skill](https://github.com/will-wright-eng/skills)
+- [new-pi-durable-agent skill](https://github.com/will-wright-eng/skills/tree/main/skills/new-pi-durable-agent)
 - [Example specification](docs/SPECIFICATION.example.md)
 - [pi-durable README](https://github.com/earendil-works/pi/tree/main/packages/durable)
 - [Cloudflare AI Gateway authentication](https://developers.cloudflare.com/ai-gateway/configuration/authentication/)
