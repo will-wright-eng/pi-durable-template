@@ -1,10 +1,11 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { agent } from "./agent.ts";
-import { definitionProblems, loadSpecification, PROJECT_ROOT, pathsFromEnv, specificationProblems } from "./definition.ts";
+import { definitionProblems, loadSpecification, PROJECT_ROOT, pathsFromEnv, STATE_DIR, specificationProblems } from "./definition.ts";
 import { readInbox, submitTask } from "./inbox.ts";
 import { type JournalEntry, loadMemory, readJournal } from "./memory.ts";
 import { gatewayModels, scriptedModels } from "./models.ts";
@@ -63,6 +64,9 @@ async function withStoredState<T>(read: (harness: Harness) => Promise<T>): Promi
 function check(): number {
 	const problems = [...definitionProblems(agent), ...specificationProblems()];
 	const notes: string[] = [];
+	const stateDir = process.env.AGENT_STATE_DIR || STATE_DIR;
+	if (!existsSync(stateDir) || !statSync(stateDir).isDirectory()) problems.push(`${stateDir}/ is missing (run \`make env\`)`);
+	else if (!existsSync(join(stateDir, "env"))) problems.push(`${join(stateDir, "env")} is missing (run \`make env\`)`);
 	try {
 		const paths = pathsFromEnv();
 		if (!existsSync(paths.workspace)) problems.push(`AGENT_WORKSPACE ${paths.workspace} does not exist`);

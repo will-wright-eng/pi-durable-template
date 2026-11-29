@@ -6,6 +6,8 @@ import type { ToolRegistration } from "@earendil-works/pi-durable";
 export const MAX_TOOLS = 6;
 export const PROJECT_ROOT = resolve(import.meta.dir, "..");
 export const SPECIFICATION_PATH = join(PROJECT_ROOT, "SPECIFICATION.md");
+/** Every artifact of the agent (env file, database, inbox, lock, logs, backups) lives here, inside the repository. */
+export const STATE_DIR = join(PROJECT_ROOT, ".agent");
 export const SPECIFICATION_SECTIONS = [
 	"Name",
 	"Job",
@@ -56,6 +58,7 @@ export type AgentDefinition = {
 export type Paths = {
 	readonly workspace: string;
 	readonly stateDir: string;
+	readonly envFile: string;
 	readonly database: string;
 	readonly inbox: string;
 	readonly lock: string;
@@ -64,13 +67,13 @@ export type Paths = {
 
 function requireEnv(env: NodeJS.ProcessEnv, name: string): string {
 	const value = env[name];
-	if (value === undefined || value === "") throw new Error(`${name} is not set (see .env.example)`);
+	if (value === undefined || value === "") throw new Error(`${name} is not set (run \`make env\`, then edit .agent/env)`);
 	return value;
 }
 
 export function pathsFromEnv(env: NodeJS.ProcessEnv = process.env): Paths {
 	const workspace = requireEnv(env, "AGENT_WORKSPACE");
-	const stateDir = requireEnv(env, "AGENT_STATE_DIR");
+	const stateDir = env.AGENT_STATE_DIR || STATE_DIR;
 	for (const [name, value] of [
 		["AGENT_WORKSPACE", workspace],
 		["AGENT_STATE_DIR", stateDir],
@@ -80,6 +83,7 @@ export function pathsFromEnv(env: NodeJS.ProcessEnv = process.env): Paths {
 	return {
 		workspace,
 		stateDir,
+		envFile: join(stateDir, "env"),
 		database: join(stateDir, "agent.sqlite"),
 		inbox: join(stateDir, "inbox"),
 		lock: join(stateDir, "wake.lock"),

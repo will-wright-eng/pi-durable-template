@@ -40,7 +40,7 @@ export function launchdPlist(input: ServiceInput): string {
 	<key>Label</key>
 	<string>${xml(launchdLabel(agent))}</string>
 	<key>ProgramArguments</key>
-	${strings([bun, `--env-file=${join(projectRoot, ".env")}`, join(projectRoot, "src/cli.ts"), "wake"])}
+	${strings([bun, `--env-file=${paths.envFile}`, join(projectRoot, "src/cli.ts"), "wake"])}
 	<key>WorkingDirectory</key>
 	<string>${xml(projectRoot)}</string>
 	<key>EnvironmentVariables</key>
@@ -71,7 +71,7 @@ Description=pi-durable agent ${agent.name}: one wake
 [Service]
 Type=oneshot
 WorkingDirectory=${projectRoot}
-EnvironmentFile=${join(projectRoot, ".env")}
+EnvironmentFile=${paths.envFile}
 Environment=PATH=${basePath(bun)}
 ExecStart=${bun} ${join(projectRoot, "src/cli.ts")} wake
 StandardOutput=append:${join(paths.logs, "wake.log")}

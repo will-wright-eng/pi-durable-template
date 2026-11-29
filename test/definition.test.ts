@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { agent } from "../src/agent.ts";
-import { definitionProblems, pathsFromEnv, SPECIFICATION_SECTIONS, specificationProblems } from "../src/definition.ts";
+import { definitionProblems, pathsFromEnv, SPECIFICATION_SECTIONS, STATE_DIR, specificationProblems } from "../src/definition.ts";
 import { type ServiceInput, serviceFiles } from "../src/service.ts";
 import { stepTool, testAgent } from "./helpers.ts";
 
@@ -30,6 +30,8 @@ test("a specification must have every section", () => {
 test("paths come from the environment and must be absolute", () => {
 	expect(() => pathsFromEnv({})).toThrow("AGENT_WORKSPACE");
 	expect(() => pathsFromEnv({ AGENT_WORKSPACE: "relative", AGENT_STATE_DIR: "/s" })).toThrow("absolute");
+	expect(pathsFromEnv({ AGENT_WORKSPACE: "/w" }).stateDir).toBe(STATE_DIR);
+	expect(STATE_DIR).toEndWith("/.agent");
 	expect(pathsFromEnv({ AGENT_WORKSPACE: "/w", AGENT_STATE_DIR: "/s" }).database).toBe("/s/agent.sqlite");
 });
 
@@ -43,7 +45,7 @@ const input = (overrides = {}): ServiceInput => ({
 test("launchd plist sets PATH, loads the env file and maps each trigger", () => {
 	const timer = serviceFiles(input({ trigger: { kind: "timer", everySeconds: 900 } }), "launchd", "/home/u")[0];
 	expect(timer?.path).toBe("/home/u/Library/LaunchAgents/com.pi-durable.test-agent.plist");
-	expect(timer?.content).toContain("<string>/opt/bun/bin/bun</string>\n\t\t<string>--env-file=/opt/agent/.env</string>\n\t\t<string>/opt/agent/src/cli.ts</string>\n\t\t<string>wake</string>");
+	expect(timer?.content).toContain("<string>/opt/bun/bin/bun</string>\n\t\t<string>--env-file=/var/agent/env</string>\n\t\t<string>/opt/agent/src/cli.ts</string>\n\t\t<string>wake</string>");
 	expect(timer?.content).toContain("<key>PATH</key>\n\t\t<string>/opt/bun/bin:");
 	expect(timer?.content).toContain("<key>StartInterval</key>\n\t<integer>900</integer>");
 	const queue = serviceFiles(input(), "launchd", "/home/u")[0];
@@ -55,7 +57,7 @@ test("launchd plist sets PATH, loads the env file and maps each trigger", () => 
 test("systemd units are equivalent: a oneshot service plus a timer or path unit", () => {
 	const [service, timer] = serviceFiles(input({ trigger: { kind: "timer", everySeconds: 900 } }), "systemd", "/home/u");
 	expect(service?.path).toBe("/home/u/.config/systemd/user/pi-durable-test-agent.service");
-	expect(service?.content).toContain("EnvironmentFile=/opt/agent/.env");
+	expect(service?.content).toContain("EnvironmentFile=/var/agent/env");
 	expect(service?.content).toContain("Environment=PATH=/opt/bun/bin:");
 	expect(service?.content).toContain("ExecStart=/opt/bun/bin/bun /opt/agent/src/cli.ts wake");
 	expect(timer?.path).toEndWith("pi-durable-test-agent.timer");

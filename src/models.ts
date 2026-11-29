@@ -11,7 +11,7 @@ const GATEWAY_ENV = ["CLOUDFLARE_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_
 /** pi-ai's Cloudflare AI Gateway provider builds the gateway URL and the `cf-aig-authorization` header from the environment. */
 export function gatewayModels(env: NodeJS.ProcessEnv = process.env): ModelAccess {
 	const missing = GATEWAY_ENV.filter((name) => !env[name]);
-	if (missing.length > 0) throw new Error(`${missing.join(", ")} not set (see .env.example)`);
+	if (missing.length > 0) throw new Error(`${missing.join(", ")} not set in .agent/env`);
 	const models = createModels();
 	models.setProvider(cloudflareAIGatewayProvider());
 	const modelId = env.AGENT_MODEL as string;

@@ -6,7 +6,7 @@
   "description": "Minimal template for long-running, tightly scoped backend agents on pi-durable",
   "license": "MIT",
   "scripts": {
-    "agent": "bun src/cli.ts",
+    "agent": "bun --env-file=.agent/env src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },

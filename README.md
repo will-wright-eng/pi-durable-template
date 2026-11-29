@@ -17,34 +17,55 @@ Out of scope: browser use, computer use, remote sandboxes, subagents, MCP, web U
 ## Quickstart
 
 ```bash
-bun install
-cp .env.example .env          # set AGENT_WORKSPACE and AGENT_STATE_DIR; the Cloudflare values can wait
-bun run agent check           # verifies src/agent.ts, SPECIFICATION.md and the environment
-bun run agent submit "Mention the breaking change first"
-bun run agent wake --dry-run  # scripted model, stubbed tools, nothing stored
+make env        # creates .agent/ and .agent/env; set AGENT_WORKSPACE in it, the Cloudflare values can wait
+make setup      # installs dependencies, then verifies .agent/, .agent/env, src/agent.ts and SPECIFICATION.md
+make submit TASK="Mention the breaking change first"
+make dry-run    # scripted model, stubbed tools, nothing stored
 ```
 
-For a real wake, fill in the Cloudflare values in `.env`, then:
+For a real wake, fill in the Cloudflare values in `.agent/env`, then:
 
 ```bash
-bun run agent wake
-bun run agent journal
-bun run agent install         # wake on the trigger from now on
+make wake
+make journal
+make install    # wake on the trigger from now on
 ```
+
+`make help` lists every target.
+
+## Where the artifacts live
+
+Everything the agent produces stays in `.agent/` in the repository root, so it can be inspected while developing.
+The directory is gitignored.
+
+| Path | Content |
+|---|---|
+| `.agent/env` | Workspace path, Cloudflare credentials, model. Created by `make env` from `.env.example`. |
+| `.agent/agent.sqlite` | The pi-durable database: transcript, memory documents, run journal, wake state. |
+| `.agent/inbox/` | Tasks waiting for the next wake, one file each. |
+| `.agent/wake.lock` | Pid of the running wake. |
+| `.agent/logs/wake.log` | Output of wakes started by the service. |
+| `.agent/backups/` | Database copies made by `make backup` and `make fresh`. |
+
+`sqlite3 .agent/agent.sqlite` opens the database directly.
 
 ## Commands
 
-These names are a stable contract; the `new-pi-durable-agent` skill depends on them.
+These names are a stable contract; the `new-pi-durable-agent` skill depends on them. Each has a `make` target that
+loads `.agent/env` first; `bun run agent <command>` does the same.
 
 | Command | What it does |
 |---|---|
-| `bun run agent check` | Verify the definition's limits, the specification's sections, and the environment. |
+| `bun run agent check` | Verify the definition's limits, the specification's sections, `.agent/`, `.agent/env` and the environment. |
 | `bun run agent wake [--dry-run]` | Run one wake. `--dry-run` scripts the model, stubs the tools, skips the done-check and stores nothing. |
 | `bun run agent submit <text>` | Put a task in the inbox for the next wake. Reads stdin when no text is given. |
 | `bun run agent journal [-n N] [--json]` | Show the run journal, newest last. |
 | `bun run agent memory` | Show the memory documents. |
 | `bun run agent install [--print] [--platform launchd\|systemd]` | Install the wake service. `--print` only shows the files. |
 | `bun run agent uninstall` | Remove the wake service. |
+
+Make-only targets: `env`, `setup`, `dry-run`, `status`, `service` (print the service files), `backup`, `fresh`
+(back up, then delete the database), `typecheck`, `test`.
 
 `wake` exits 0 for `done` and `idle`, 2 for `escalated`, 75 when another wake holds the lock, and 1 otherwise.
 
@@ -139,19 +160,19 @@ its file path in an argument named `path`.
 
 ## Copy the template into a new project
 
-1. Copy the repository without `.git`, `node_modules` and `.env`.
+1. Copy the repository without `.git`, `node_modules` and `.agent`.
 2. Rewrite `SPECIFICATION.md`, keeping the section headings.
 3. Rewrite `src/agent.ts` to match it.
-4. Set `name` in `package.json`, create `.env`, and run `bun install && bun run agent check`.
-5. Run `bun run agent wake --dry-run`, then a real wake, then `bun run agent install`.
+4. Set `name` in `package.json`, then run `make env`, fill in `.agent/env`, and run `make setup`.
+5. Run `make dry-run`, then `make wake`, then `make install`.
 
 ## Move to Linux
 
 The agent code is POSIX-only; the launchd generator is the one macOS-specific part.
 
-1. Copy the project and `.env`, and copy `AGENT_STATE_DIR` if the agent should keep its memory.
-2. Update the paths in `.env`.
-3. Run `bun install && bun run agent install`. It writes a oneshot service plus a `.timer` (timer trigger) or
+1. Copy the project. Include `.agent/` if the agent should keep its memory and configuration.
+2. Update `AGENT_WORKSPACE` in `.agent/env`.
+3. Run `make setup && make install`. It writes a oneshot service plus a `.timer` (timer trigger) or
    `.path` unit (file drop and queue) to `~/.config/systemd/user` and enables it.
 4. Run `loginctl enable-linger $USER` so the units run while you are logged out.
 
@@ -167,6 +188,7 @@ bun run typecheck
 - pi-durable is marked experimental and changes without notice; the versions are pinned exactly.
 - One process may write the database at a time. The lock covers `wake`; `journal` and `memory` open it read-only.
 - The inbox is a directory of files beside the database, so `submit` is safe while a wake runs.
+- The service files hold absolute paths into the repository, so reinstall after moving it.
 - The gateway token is sent as `cf-aig-authorization` with no upstream key, so the gateway must hold the provider's
   key (stored keys).
 
