@@ -75,6 +75,9 @@ fresh: ## Back up the database, then delete it so the next wake starts with no m
 	rm -f $(DB) $(DB)-wal $(DB)-shm
 
 #* Develop
+lint: ## Lint with oxlint
+	bun run lint
+
 typecheck: ## Type-check
 	bun run typecheck
 

@@ -91,9 +91,10 @@ export function pathsFromEnv(env: NodeJS.ProcessEnv = process.env): Paths {
 	};
 }
 
+const positiveInt = (value: number) => Number.isInteger(value) && value > 0;
+
 export function definitionProblems(agent: AgentDefinition): string[] {
 	const problems: string[] = [];
-	const positiveInt = (value: number) => Number.isInteger(value) && value > 0;
 	if (!/^[a-z0-9][a-z0-9-]*$/.test(agent.name)) problems.push(`name "${agent.name}" must be lowercase letters, digits and dashes`);
 	if (agent.tools.length > MAX_TOOLS) problems.push(`${agent.tools.length} tools; the limit is ${MAX_TOOLS}`);
 	const names = agent.tools.map((tool) => tool.name);

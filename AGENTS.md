@@ -30,6 +30,7 @@ The CLI command names, the Makefile targets, the specification's section heading
 
 ```bash
 make test        # includes the kill test
+make lint
 make typecheck
 make dry-run     # needs SPECIFICATION.md and .agent/env; see README
 ```

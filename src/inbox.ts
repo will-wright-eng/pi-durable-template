@@ -24,7 +24,7 @@ export function readInbox(inbox: string): InboxTask[] {
 	mkdirSync(inbox, { recursive: true });
 	return readdirSync(inbox)
 		.filter((file) => !file.startsWith("."))
-		.sort()
+		.toSorted()
 		.map((file) => ({ file, text: readFileSync(join(inbox, file), "utf8") }));
 }
 

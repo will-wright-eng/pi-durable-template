@@ -7,6 +7,7 @@
   "license": "MIT",
   "scripts": {
     "agent": "bun --env-file=.agent/env src/cli.ts",
+    "lint": "oxlint --deny-warnings",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
@@ -18,6 +19,7 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "oxlint": "^1.95.0",
     "typescript": "^5.9.0"
   }
 }

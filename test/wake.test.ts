@@ -9,6 +9,10 @@ import { WakeLocked } from "../src/wake.ts";
 import { scratch, sequence, testAgent, wake } from "./helpers.ts";
 
 const writeOut = fauxToolCall("write", { path: "out.txt", content: "result\n" });
+const slow = async () => {
+	await Bun.sleep(5_000);
+	return fauxAssistantMessage([fauxText("too late")]);
+};
 const forever = () => fauxAssistantMessage([fauxToolCall("write", { path: "out.txt", content: "x" })], { stopReason: "toolUse" });
 
 test("dry run: scripted model, stubbed tools, nothing stored or consumed", async () => {
@@ -108,10 +112,6 @@ test("the token budget ends the run", async () => {
 });
 
 test("the wall-time budget ends the run", async () => {
-	const slow = async () => {
-		await Bun.sleep(5_000);
-		return fauxAssistantMessage([fauxText("too late")]);
-	};
 	const entry = await wake(scratch(), testAgent({ budget: { tokens: 1_000_000, wallSeconds: 1, steps: 20 } }), slow);
 	expect(entry.outcome).toBe("budget_wall_time");
 }, 20_000);
